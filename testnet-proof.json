@@ -1,0 +1,29 @@
+{
+  "network": "stellar-testnet",
+  "invoice": {
+    "id": "MP-DEMO-001",
+    "merchant": "Vertical Ink (pilot)",
+    "job": "80 sq ft wall mural",
+    "total_usd": 2800,
+    "milestones": [
+      {
+        "name": "50% deposit",
+        "usd": 1400
+      },
+      {
+        "name": "50% on completion + photo proof",
+        "usd": 1400
+      }
+    ]
+  },
+  "invoice_sha256": "098e26b1e82651c60f923dd0815c86137f5f5e787005912f2048fd808cf7ef4d",
+  "proof_sha256": "7574ecfe8ff5746ca50a3b4024c86924b932f16aea1ad15b16c3652058f2c634",
+  "merchant_account": "GCDSTR5KKXBHDXWISCHBHU4HQMUU3JRNOIVEJKEOFVCMDLBBTRZU5V2W",
+  "customer_account": "GBUVGAI6UVZ2EXDMG7BRCWGPUYR2P7JGPDLQO5UWULCEAZD7KSC6OHJV",
+  "deposit_tx": "797c45a6ecac6528029603b7add5b3f7de8c51d6b37b6b756404e15f37fd316a",
+  "proof_tx": "1621d63b6819a3a3f6411f2cf42488dfb99e84b8ebc30c713de5017c7b8f686e",
+  "explorer": [
+    "https://stellar.expert/explorer/testnet/tx/797c45a6ecac6528029603b7add5b3f7de8c51d6b37b6b756404e15f37fd316a",
+    "https://stellar.expert/explorer/testnet/tx/1621d63b6819a3a3f6411f2cf42488dfb99e84b8ebc30c713de5017c7b8f686e"
+  ]
+}

@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaidOnProof — stablecoin milestone invoices for local services</title>
+<style>body{font-family:system-ui;margin:0;background:#0b1226;color:#eef2ff}main{max-width:880px;margin:auto;padding:32px 20px}
+.card{background:#141d3d;border:1px solid #2a3866;border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;margin:10px 0 4px;color:#b9c4e8}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3866;background:#0b1226;color:#fff;box-sizing:border-box}
+button{background:#d4af37;color:#111;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin-top:14px}
+code{word-break:break-all;color:#ffd970}.muted{color:#9fb0dd}</style></head><body><main>
+<h1>PaidOnProof</h1><p class="muted">An AI agent drafts the invoice. The customer pays a deposit in stablecoins.
+The balance unlocks only when proof-of-completion is hashed and anchored on-chain.
+Built for local service businesses that get burned by no-pay jobs.</p>
+<div class="card"><h2>Create a milestone invoice</h2>
+<label>Merchant</label><input id="merchant" value="Example Mural Co.">
+<label>Job</label><input id="job" value="80 sq ft wall mural">
+<label>Total (USD)</label><input id="total" type="number" value="2800">
+<label>Deposit %</label><input id="pct" type="number" value="50">
+<label>Merchant Stellar address (testnet demo prefilled)</label>
+<input id="addr" value="GCDSTR5KKXBHDXWISCHBHU4HQMUU3JRNOIVEJKEOFVCMDLBBTRZU5V2W">
+<button onclick="make()">Generate invoice + payment request</button>
+<div id="out"></div></div>
+<div class="card"><h2>Live testnet proof (Dec 20, 2026)</h2>
+<p>Deposit payment with invoice-hash memo:<br><code>797c45a6ecac6528029603b7add5b3f7de8c51d6b37b6b756404e15f37fd316a</code></p>
+<p>Proof-of-completion hash anchored via manage_data:<br><code>1621d63b6819a3a3f6411f2cf42488dfb99e84b8ebc30c713de5017c7b8f686e</code></p>
+<p class="muted">Verify on Stellar Expert (testnet). Testnet XLM stands in for USDC until mainnet launch.</p></div>
+<script>
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function make(){const t=+total.value,p=+pct.value,dep=(t*p/100).toFixed(2),bal=(t-dep).toFixed(2);
+const inv={merchant:merchant.value,job:job.value,total_usd:t,deposit_usd:+dep,balance_usd:+bal,address:addr.value};
+const h=await sha(JSON.stringify(inv));
+const uri=`web+stellar:pay?destination=${addr.value}&amount=${dep}&memo=${h.slice(0,28)}&memo_type=MEMO_TEXT`;
+out.innerHTML=`<p><b>Deposit due:</b> $${dep} &nbsp; <b>On completion:</b> $${bal}</p>
+<p>Invoice SHA-256:<br><code>${h}</code></p><p>Payment request URI:<br><code>${uri}</code></p>
+<p class="muted">Next step in production: customer approves in wallet, deposit settles in USDC,
+merchant uploads completion photo, its hash is anchored, balance releases.</p>`}
+</script></main></body></html>
