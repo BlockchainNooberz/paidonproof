@@ -50,3 +50,6 @@ product.
   Deposit forwards to merchant on funding; balance locks until proof hash is
   anchored and the customer confirms or the dispute window passes; no proof
   by deadline refunds the balance.
+- `agent/paidonproof_agent.py` — Fetch.ai uAgents adapter: other agents can
+  request a milestone invoice or register a proof-of-completion hash over
+  the Agentverse mailbox protocol (ASI Alliance compatible).
