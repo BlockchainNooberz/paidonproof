@@ -92,3 +92,28 @@ PRIVATE_KEY=0x<disposable-testnet-wallet> node scripts/deploy-confidential.js
 ```
 Client-side encryption/decryption uses `@fhevm/sdk` with the BSC testnet
 preset and relayer `https://relayer.testnet.zama.org`.
+
+**Frontend** (`frontend/`, static, no build step)
+```bash
+python3 -m http.server 8000 --directory frontend   # open http://localhost:8000
+```
+Connect a wallet (prompts switch/add BSC testnet, chain 97), create a
+confidential invoice (merchant, total, deposit %), top up encrypted test
+credits, fund, anchor a proof file's SHA-256 (hashed in-browser), then
+release / dispute / refund. Job status shows public fields (parties,
+hashes, state) vs encrypted amounts; the two parties can decrypt their
+amounts client-side via a relayer permit. Amounts are encrypted in the
+browser with `@fhevm/sdk@0.14.10` (`bscTestnet` preset) before any
+transaction is sent; 1 unit = 1 cent in the UI.
+
+Contract address is configurable three ways: `CONTRACT_ADDRESS` in
+`frontend/config.js`, a `?contract=0x…` URL parameter, or the in-app
+field (localStorage). With no address set the app runs in clearly-labeled
+**demo mode** — the full flow simulated locally, no chain calls — so
+judges can click through before/without a deployment.
+
+**Deployed (BSC testnet, 2026-12-20):**
+[`0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3`](https://testnet.bscscan.com/address/0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3)
+— deploy tx
+[`0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c`](https://testnet.bscscan.com/tx/0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c).
+The frontend defaults to this address.

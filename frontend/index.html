@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaidOnProof Confidential — private milestone invoices (Zama FHE, BSC testnet)</title>
+<style>
+  body{font-family:system-ui;margin:0;background:#0b1226;color:#eef2ff}
+  main{max-width:920px;margin:auto;padding:32px 20px 64px}
+  .card{background:#141d3d;border:1px solid #2a3866;border-radius:16px;padding:20px;margin:16px 0}
+  label{display:block;margin:10px 0 4px;color:#b9c4e8}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3866;background:#0b1226;color:#fff;box-sizing:border-box}
+  button{background:#d4af37;color:#111;border:0;padding:11px 16px;border-radius:10px;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
+  button.secondary{background:#24315e;color:#eef2ff;border:1px solid #2a3866}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  code{word-break:break-all;color:#ffd970}
+  .muted{color:#9fb0dd}.warn{color:#ffb86b}.ok{color:#8be28b}.bad{color:#ff8b8b}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid #2a3866;background:#0b1226;font-size:.85em}
+  .badge.demo{border-color:#d4af37;color:#ffd970}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  td,th{border-bottom:1px solid #2a3866;padding:8px;text-align:left;vertical-align:top}
+  .lock{color:#ffd970}
+  #log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:.88em;max-height:280px;overflow:auto}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.min.js",
+    "@fhevm/sdk/ethers": "https://esm.sh/@fhevm/sdk@0.14.10/ethers",
+    "@fhevm/sdk/chains": "https://esm.sh/@fhevm/sdk@0.14.10/chains"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <h1>PaidOnProof <span class="lock">Confidential</span></h1>
+  <p class="muted">Private milestone invoices for local services. The deposit and balance
+  amounts are FHE-encrypted on-chain (Zama Protocol, BSC testnet) — a contractor's pricing
+  and a customer's budget never appear in plaintext. Only the parties, invoice hash,
+  proof-of-completion hash, deadlines and job state are public: the receipt either side
+  can show a bank or a court.</p>
+  <p>
+    <span class="badge" id="modeBadge">checking mode…</span>
+    <span class="badge">BSC testnet · chain 97</span>
+    <span class="badge">testnet · unaudited · no real funds</span>
+  </p>
+  <p class="warn">Honest limits: settlement is an internal encrypted test-credit ledger
+  (<code>topUp</code> mints test credits), not a real confidential stablecoin. Production
+  would debit/credit an ERC-7984 confidential token. Dispute resolution is roadmap.</p>
+
+  <div class="card">
+    <h2>1. Wallet &amp; contract</h2>
+    <button id="connectBtn">Connect wallet</button>
+    <span id="walletStatus" class="muted">not connected</span>
+    <label>ConfidentialEscrow contract address (blank = demo mode)</label>
+    <input id="contractAddr" placeholder="0x… (set after BSC testnet deployment)">
+    <button class="secondary" id="saveContractBtn">Use this address</button>
+    <p class="muted">Config point: <code>frontend/config.js</code>, <code>?contract=0x…</code>
+    URL parameter, or this field. Faucet: bnbchain.org/en/testnet-faucet.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Confidential invoice</h2>
+    <label>Merchant address</label>
+    <input id="merchant" placeholder="0x…">
+    <label>Job description (hashed into the invoice; never sent on-chain in plaintext)</label>
+    <input id="jobDesc" value="80 sq ft wall mural">
+    <label>Total (USD)</label>
+    <input id="total" type="number" min="0" step="0.01" value="2800">
+    <label>Deposit %</label>
+    <input id="pct" type="number" min="1" max="99" value="50">
+    <label>Proof deadline (days from now)</label>
+    <input id="deadlineDays" type="number" min="1" value="14">
+    <label>Dispute window (hours after proof)</label>
+    <input id="disputeHours" type="number" min="0" value="72">
+    <div id="splitOut" class="muted"></div>
+    <button id="topUpBtn">Top up test credits (encrypted)</button>
+    <button id="createFundBtn">Create + fund confidential invoice</button>
+    <p class="muted">Amounts are encrypted in your browser with <code>@fhevm/sdk</code>
+    (bscTestnet preset, Zama relayer) before any transaction is sent. In demo mode the
+    same steps are simulated locally and clearly labeled.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Job actions</h2>
+    <label>Job ID</label>
+    <input id="jobId" type="number" min="0" value="0">
+    <button class="secondary" id="refreshBtn">Refresh job status</button>
+    <label>Proof of completion file (hashed in your browser; file never leaves it)</label>
+    <input id="proofFile" type="file">
+    <div id="proofHashOut" class="muted"></div>
+    <button id="anchorBtn">Anchor proof hash (merchant)</button>
+    <button id="releaseBtn">Release balance</button>
+    <button class="secondary" id="disputeBtn">Dispute (customer)</button>
+    <button class="secondary" id="refundBtn">Refund after deadline (customer)</button>
+    <div id="jobOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>What's public vs encrypted</h2>
+    <table>
+      <tr><th>Public on-chain</th><th>Encrypted (euint64)</th></tr>
+      <tr><td>Customer &amp; merchant addresses</td><td>Deposit amount</td></tr>
+      <tr><td>Invoice SHA-256, proof SHA-256</td><td>Locked balance amount</td></tr>
+      <tr><td>Deadline, dispute window, job state</td><td>Each party's confidential balance</td></tr>
+      <tr><td>Event log (no amounts in events)</td><td>Whether funding could cover the total
+        (branchless <code>FHE.select</code> — zero moves if not, nothing leaks)</td></tr>
+    </table>
+    <p class="muted">Only the two parties get ACL grants to decrypt their amounts
+    client-side via the Zama relayer.</p>
+    <button class="secondary" id="decryptBtn">Decrypt my amounts (party only)</button>
+    <div id="decryptOut" class="muted"></div>
+  </div>
+
+  <div class="card"><h2>Log</h2><div id="log"></div></div>
+</main>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
