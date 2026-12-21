@@ -53,3 +53,42 @@ product.
 - `agent/paidonproof_agent.py` — Fetch.ai uAgents adapter: other agents can
   request a milestone invoice or register a proof-of-completion hash over
   the Agentverse mailbox protocol (ASI Alliance compatible).
+
+## Confidential escrow (Zama FHE, BSC testnet)
+
+`contracts/ConfidentialEscrow.sol` — BNB Chain Privacy Hackathon prototype
+(Zama Confidential Onchain Finance track). Same milestone flow, but the
+money is FHE-encrypted end to end with Zama Protocol (`@fhevm/solidity`
+0.14, `ZamaBscConfig`, chain 97):
+
+- **Private:** deposit amount, locked balance amount, each party's
+  confidential balance. A contractor's pricing and a customer's budget
+  never appear on-chain in plaintext; funding uses a branchless
+  `FHE.select` affordability check so the contract neither learns nor
+  leaks whether the customer could cover the total.
+- **Public:** customer/merchant addresses, invoice SHA-256, proof-of-
+  completion SHA-256, deadlines, job state. That is the receipt either
+  side can show a bank or a court.
+- **Flow:** customer `topUp` (test credits) → `createJob` → `fund` with
+  client-encrypted deposit/balance (`externalEuint64` + input proof via
+  the Zama relayer) → merchant `anchorProof` → customer confirms or the
+  dispute window passes → `release`; no proof by deadline → `refund`;
+  customer can `dispute` inside the window to freeze the balance.
+- ACL grants (`allowThis` + `allow` for customer/merchant) are refreshed
+  after every encrypted mutation, so only the two parties can decrypt
+  their amounts client-side.
+
+**Honest limitations.** Settlement is an internal encrypted-credit ledger,
+not a real confidential stablecoin: `topUp` mints test credits so the demo
+runs on testnet. Production would debit/credit an ERC-7984 confidential
+token instead. Amounts are `euint64` base units. Dispute resolution
+(arbiter/split) is roadmap. Unaudited; testnet only, no real funds.
+
+**Compile / deploy**
+```bash
+npm i @fhevm/solidity@0.14 solc@0.8.28 ethers@6
+# compiles clean with solc 0.8.28 (optimizer 200 runs)
+PRIVATE_KEY=0x<disposable-testnet-wallet> node scripts/deploy-confidential.js
+```
+Client-side encryption/decryption uses `@fhevm/sdk` with the BSC testnet
+preset and relayer `https://relayer.testnet.zama.org`.
