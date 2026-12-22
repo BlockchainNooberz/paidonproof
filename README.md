@@ -112,11 +112,41 @@ field (localStorage). With no address set the app runs in clearly-labeled
 **demo mode** — the full flow simulated locally, no chain calls — so
 judges can click through before/without a deployment.
 
-**Deployed (BSC testnet, 2026-12-20):**
-[`0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3`](https://testnet.bscscan.com/address/0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3)
+**Deployed v2 (BSC testnet, 2026-12-21):**
+[`0x0C029Cce6F43e4c209da77D8Cbe08ea5E4802808`](https://testnet.bscscan.com/address/0x0C029Cce6F43e4c209da77D8Cbe08ea5E4802808)
 — deploy tx
-[`0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c`](https://testnet.bscscan.com/tx/0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c).
-The frontend defaults to this address.
+[`0xcef70a114381b1e3914af259575952c98aacfae47ee55ff8a93851bd687dbae6`](https://testnet.bscscan.com/tx/0xcef70a114381b1e3914af259575952c98aacfae47ee55ff8a93851bd687dbae6).
+The frontend defaults to this address. (v1, 2026-12-20:
+`0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3`, superseded.)
+
+**Reputation scoring (v2, live 2026-12-21).**
+Public per-address counters fed only by job outcomes (amounts stay
+encrypted): merchant `jobsCompleted/jobsDisputed/jobsRefunded`, customer
+`jobsPaid/disputesRaised`, and a deterministic `score` — release: merchant
++12 (includes on-time-proof bonus; `anchorProof` enforces the deadline),
+customer +5; dispute: merchant −15 provisional pending resolution;
+refund (no proof by deadline): merchant −10. `getReputation(address)`
+view + `ReputationUpdated` events; frontend shows a merchant score badge.
+Honest limit: per-address scores are Sybil-weak (fresh address = clean
+slate); production would weight by settled volume and real business
+identity.
+
+**v2 flow exercised end-to-end (2026-12-21).** Job 0 on v2, same $2,800
+50/50 encrypted invoice; customer
+`0x43D2E7bE7Ee79A3D90b5abEbe12aE2cD3489AC3c`, disposable merchant
+`0xE5E551D1F72727984A5838209acc4363dBA8d77A`.
+
+| Step | Tx | Gas used |
+|---|---|---|
+| `topUp` | [`0x5002d7e7…`](https://testnet.bscscan.com/tx/0x5002d7e7d3df8d1b30e7156d12306522ac753751d44a4dc9c2843115cb1e0879) | 407,140 |
+| `createJob` | [`0x3b022137…`](https://testnet.bscscan.com/tx/0x3b0221376113bea01ffdfbf31bd3df00e2fc96a8dc8b8238e2e24e15751449e8) | 136,100 |
+| `fund` | [`0x1c264f72…`](https://testnet.bscscan.com/tx/0x1c264f72ed6749b30fd10672a994d1eb534792704aca5b31f3b92c2e59c5facb) | 848,729 |
+| `anchorProof` | [`0x68c22e23…`](https://testnet.bscscan.com/tx/0x68c22e2327936e74817232a7934b143f5975a5bf5e094294d631e8892765a57b) | 55,352 |
+| `release` | [`0x9a494341…`](https://testnet.bscscan.com/tx/0x9a49434191aa2ef50674aa42fe79061edf41671c15497efd4ca1099c38c9b4f7) | 306,976 |
+
+Party decrypt verified (deposit 140000 units, locked 0 after release).
+Reputation verified on-chain via `getReputation`: merchant
+jobsCompleted=1, score=**12**; customer jobsPaid=1, score=**5**.
 
 **Live testnet flow (exercised end-to-end, 2026-12-21).** Job 0 on the
 deployed contract: a $2,800 invoice, 50/50 split, amounts encrypted

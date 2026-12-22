@@ -3,7 +3,7 @@ import { createFhevmClient, initFhevmRuntime, setFhevmRuntimeConfig } from "@fhe
 import { bscTestnet, sepolia } from "@fhevm/sdk/chains";
 import crypto from "node:crypto";
 
-const CONTRACT = "0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3";
+const CONTRACT = process.env.CONTRACT_ADDRESS || "0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3";
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const ABI = [
   "function topUp(bytes32 encAmount, bytes inputProof)",
@@ -14,6 +14,7 @@ const ABI = [
   "function jobCount() view returns (uint256)",
   "function getJob(uint256 id) view returns (address customer, address merchant, bytes32 deposit, bytes32 locked, bytes32 invoiceHash, bytes32 proofHash, uint64 deadline, uint64 disputeWindow, uint64 proofAt, uint8 state)",
   "function confidentialBalanceOf(address account) view returns (bytes32)",
+  "function getReputation(address account) view returns (uint32 jobsCompleted, uint32 jobsDisputed, uint32 jobsRefunded, uint32 jobsPaid, uint32 disputesRaised, int64 score)",
   "event JobCreated(uint256 indexed id, address customer, address merchant, bytes32 invoiceHash)",
 ];
 const STATES = ["Created","Funded","ProofAnchored","Released","Refunded","Disputed"];
@@ -117,3 +118,11 @@ try {
 console.log("final customer balance tBNB", ethers.formatEther(await provider.getBalance(customer.address)));
 console.log("final merchant balance tBNB", ethers.formatEther(await provider.getBalance(merchant.address)));
 console.log("RESULT jobId", id.toString(), "merchant", merchant.address, "invoiceHash", invoiceHash, "proofHash", proofHash);
+
+// reputation check (v2+)
+try {
+  const rm = await cCust.getReputation(merchant.address);
+  const rc = await cCust.getReputation(customer.address);
+  console.log("merchant reputation", rm.toString());
+  console.log("customer reputation", rc.toString());
+} catch (e) { console.log("reputation unavailable (v1 contract):", e.shortMessage || e.message); }

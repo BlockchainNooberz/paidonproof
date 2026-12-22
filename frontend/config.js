@@ -6,7 +6,7 @@
 // the address into the app's config field (stored in localStorage).
 // Empty address = demo mode (simulated, no chain calls).
 window.PAIDONPROOF_CONFIG = {
-  CONTRACT_ADDRESS: "0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3", // BSC testnet, deployed 2026-12-20
+  CONTRACT_ADDRESS: "0x0C029Cce6F43e4c209da77D8Cbe08ea5E4802808", // BSC testnet v2 (reputation), deployed 2026-12-21
   CHAIN_ID: 97, // BSC testnet
   CHAIN_ID_HEX: "0x61",
   RPC_URL: "https://bsc-testnet-dataseed.bnbchain.org",

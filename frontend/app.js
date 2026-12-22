@@ -19,6 +19,7 @@ const ABI = [
   "function jobCount() view returns (uint256)",
   "function getJob(uint256 id) view returns (address customer, address merchant, bytes32 deposit, bytes32 locked, bytes32 invoiceHash, bytes32 proofHash, uint64 deadline, uint64 disputeWindow, uint64 proofAt, uint8 state)",
   "function confidentialBalanceOf(address account) view returns (bytes32)",
+  "function getReputation(address account) view returns (uint32 jobsCompleted, uint32 jobsDisputed, uint32 jobsRefunded, uint32 jobsPaid, uint32 disputesRaised, int64 score)",
   "event JobCreated(uint256 indexed id, address customer, address merchant, bytes32 invoiceHash)",
 ];
 
@@ -187,6 +188,27 @@ function renderJob(job, source) {
     ([k, v]) => `<tr><td>${k}</td><td><code>${v}</code></td></tr>`).join("") + "</table>";
 }
 
+async function lookupReputation(addr) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr || "")) return null;
+  if (refreshMode()) return { jobsCompleted: 3, jobsDisputed: 0, jobsRefunded: 0,
+    jobsPaid: 1, disputesRaised: 0, score: 36, demo: true };
+  try {
+    const c = await getContract();
+    const r = await c.getReputation(addr);
+    return { jobsCompleted: Number(r.jobsCompleted), jobsDisputed: Number(r.jobsDisputed),
+      jobsRefunded: Number(r.jobsRefunded), jobsPaid: Number(r.jobsPaid),
+      disputesRaised: Number(r.disputesRaised), score: Number(r.score) };
+  } catch { return null; } // v1 contract has no reputation
+}
+function repBadge(r) {
+  if (!r) return "reputation: —";
+  return `⭐ score ${r.score} · ${r.jobsCompleted} completed · ${r.jobsDisputed} disputed · ${r.jobsRefunded} refunded${r.demo ? " (demo)" : ""}`;
+}
+async function showMerchantRep() {
+  const r = await lookupReputation($("merchant").value.trim());
+  $("merchantRep").textContent = repBadge(r);
+}
+
 // ---------------------------------------------------------------- actions
 async function topUp() {
   const s = split();
@@ -336,6 +358,7 @@ function guard(fn) {
   };
 }
 $("connectBtn").onclick = guard(connectWallet);
+$("merchant").addEventListener("change", () => showMerchantRep());
 $("saveContractBtn").onclick = () => {
   localStorage.setItem("pop_contract", $("contractAddr").value.trim());
   log(refreshMode() ? "No valid contract address — demo mode."

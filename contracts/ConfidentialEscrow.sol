@@ -40,6 +40,24 @@ contract ConfidentialEscrow is ZamaBscConfig {
 
     Job[] private _jobs;
 
+    /// Public reputation counters. Amounts stay encrypted; only job
+    /// outcomes (already public via state/events) feed the score.
+    /// HONEST LIMIT: scores are per-address and Sybil-weak — a fresh
+    /// address starts clean. Production would weight by settled volume
+    /// and tie identity to the merchant's real business.
+    struct Reputation {
+        uint32 jobsCompleted;  // merchant: released jobs
+        uint32 jobsDisputed;   // merchant: jobs customer disputed
+        uint32 jobsRefunded;   // merchant: no proof by deadline
+        uint32 jobsPaid;       // customer: jobs released/paid
+        uint32 disputesRaised; // customer: disputes opened
+        int64 score;
+    }
+    mapping(address => Reputation) private _reputation;
+
+    event ReputationUpdated(address indexed account, int64 score,
+                            uint32 jobsCompleted, uint32 jobsPaid);
+
     /// Encrypted credit ledger standing in for a confidential stablecoin.
     mapping(address => euint64) private _confidentialBalance;
 
@@ -153,6 +171,16 @@ contract ConfidentialEscrow is ZamaBscConfig {
         _grant(_confidentialBalance[j.merchant], j.merchant);
         _grant(j.locked, j.customer);
         FHE.allow(j.locked, j.merchant);
+        // Reputation: merchant +10 (+2 if proof anchored before deadline,
+        // which anchorProof already enforces), customer +5 for paying.
+        Reputation storage rm = _reputation[j.merchant];
+        rm.jobsCompleted += 1;
+        rm.score += 12;
+        emit ReputationUpdated(j.merchant, rm.score, rm.jobsCompleted, rm.jobsPaid);
+        Reputation storage rc = _reputation[j.customer];
+        rc.jobsPaid += 1;
+        rc.score += 5;
+        emit ReputationUpdated(j.customer, rc.score, rc.jobsCompleted, rc.jobsPaid);
         emit Released(id);
     }
 
@@ -162,6 +190,13 @@ contract ConfidentialEscrow is ZamaBscConfig {
                 "not disputable");
         require(block.timestamp < j.proofAt + j.disputeWindow, "window closed");
         j.state = State.Disputed; // resolution path: roadmap (arbiter / split)
+        // Provisional -15 pending resolution (arbiter/split is roadmap;
+        // a resolved-in-merchant-favor path would restore it).
+        Reputation storage rm = _reputation[j.merchant];
+        rm.jobsDisputed += 1;
+        rm.score -= 15;
+        emit ReputationUpdated(j.merchant, rm.score, rm.jobsCompleted, rm.jobsPaid);
+        _reputation[j.customer].disputesRaised += 1;
         emit Disputed(id);
     }
 
@@ -177,6 +212,10 @@ contract ConfidentialEscrow is ZamaBscConfig {
         _grant(_confidentialBalance[j.customer], j.customer);
         _grant(j.locked, j.customer);
         FHE.allow(j.locked, j.merchant);
+        Reputation storage rm = _reputation[j.merchant];
+        rm.jobsRefunded += 1;
+        rm.score -= 10;
+        emit ReputationUpdated(j.merchant, rm.score, rm.jobsCompleted, rm.jobsPaid);
         emit Refunded(id);
     }
 
@@ -201,6 +240,15 @@ contract ConfidentialEscrow is ZamaBscConfig {
 
     function confidentialBalanceOf(address account) external view returns (euint64) {
         return _confidentialBalance[account];
+    }
+
+    function getReputation(address account) external view returns (
+        uint32 jobsCompleted, uint32 jobsDisputed, uint32 jobsRefunded,
+        uint32 jobsPaid, uint32 disputesRaised, int64 score)
+    {
+        Reputation storage r = _reputation[account];
+        return (r.jobsCompleted, r.jobsDisputed, r.jobsRefunded,
+                r.jobsPaid, r.disputesRaised, r.score);
     }
 
     // ------------------------------------------------------------------

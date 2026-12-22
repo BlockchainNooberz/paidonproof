@@ -130,6 +130,37 @@
         "internalType": "address",
         "name": "account",
         "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "int64",
+        "name": "score",
+        "type": "int64"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "jobsCompleted",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "jobsPaid",
+        "type": "uint32"
+      }
+    ],
+    "name": "ReputationUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
       }
     ],
     "name": "ToppedUp",
@@ -319,6 +350,50 @@
         "internalType": "enum ConfidentialEscrow.State",
         "name": "state",
         "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "getReputation",
+    "outputs": [
+      {
+        "internalType": "uint32",
+        "name": "jobsCompleted",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "jobsDisputed",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "jobsRefunded",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "jobsPaid",
+        "type": "uint32"
+      },
+      {
+        "internalType": "uint32",
+        "name": "disputesRaised",
+        "type": "uint32"
+      },
+      {
+        "internalType": "int64",
+        "name": "score",
+        "type": "int64"
       }
     ],
     "stateMutability": "view",
