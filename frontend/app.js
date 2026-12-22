@@ -135,12 +135,22 @@ async function getFhevm() {
   if (fhevm) return fhevm;
   if (!provider) throw new Error("Connect wallet first (encryption needs your address).");
   log("Loading Zama FHE SDK (WASM + relayer keys)…");
-  const [{ createFhevmClient, initFhevmRuntime }, { bscTestnet }] = await Promise.all([
+  const [{ createFhevmClient, initFhevmRuntime, setFhevmRuntimeConfig },
+         { bscTestnet, sepolia }] = await Promise.all([
     import("@fhevm/sdk/ethers"),
     import("@fhevm/sdk/chains"),
   ]);
+  setFhevmRuntimeConfig({ wasmAssetLoadMode: "embedded-base64" });
   await initFhevmRuntime();
-  fhevm = createFhevmClient({ provider, chain: bscTestnet });
+  // BSC testnet has no KMSGeneration contract; the SDK verifies the FHE
+  // public key/CRS against Ethereum Sepolia (same Zama testnet relayer).
+  const e = await loadEthers();
+  const sepoliaProvider = new e.JsonRpcProvider(
+    CFG.SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com");
+  fhevm = createFhevmClient({
+    provider, chain: bscTestnet,
+    options: { keyVerification: { chain: sepolia, client: sepoliaProvider } },
+  });
   log("FHE client ready (bscTestnet preset, relayer " + (CFG.RELAYER_URL || "") + ").", "ok");
   return fhevm;
 }

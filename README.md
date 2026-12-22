@@ -117,3 +117,34 @@ judges can click through before/without a deployment.
 — deploy tx
 [`0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c`](https://testnet.bscscan.com/tx/0x6ac3e7e4cf6be3ce27fb78a26a1db389fef7f5639d502a79680c042eea7fa29c).
 The frontend defaults to this address.
+
+**Live testnet flow (exercised end-to-end, 2026-12-21).** Job 0 on the
+deployed contract: a $2,800 invoice, 50/50 split, amounts encrypted
+client-side with `@fhevm/sdk@0.14.10` (bscTestnet preset, relayer
+`https://relayer.testnet.zama.org`; FHE key verified against Ethereum
+Sepolia `KMSGeneration`, as BSC testnet has none). Customer
+`0x43D2E7bE7Ee79A3D90b5abEbe12aE2cD3489AC3c`, disposable merchant
+`0x583669639362Dd8636F9b8b27D86A138BD579e90`. Invoice SHA-256
+`0x4aadae5d66d114c3ac7bc55b094f654f87ace72d63a69dd282a1896bf8c28740`,
+proof SHA-256
+`0xa621023210d9362a173843f8eebabd7f2cb13b75cc3f9ace9b54d648894a773c`.
+
+| Step | Tx | Gas used |
+|---|---|---|
+| `topUp` (encrypted 280000 units) | [`0x45bf7e94…`](https://testnet.bscscan.com/tx/0x45bf7e948aa97deb7a012c0ff21d6d93f85c4bbcfdd739d389835ed46889be72) | 407,128 |
+| `createJob` | [`0xe63fcf0a…`](https://testnet.bscscan.com/tx/0xe63fcf0abe80179a7490ad8e7c9bfb5655f55df5c3d5ab97bb3200a842674e75) | 136,100 |
+| `fund` (encrypted 140000 / 140000) | [`0x86f535e8…`](https://testnet.bscscan.com/tx/0x86f535e8b526d33e868cfe26f4df85d8270a1e7226535dddd85091701d87003c) | 848,738 |
+| `anchorProof` (merchant) | [`0xad9436f2…`](https://testnet.bscscan.com/tx/0xad9436f2fdfcdc8a2f1af9467481b3300dfa31a4baad78e6a946f55a5716f4b1) | 55,352 |
+| `release` | [`0xdaa42d43…`](https://testnet.bscscan.com/tx/0xdaa42d43550d217bae99394a8cb19f4837a73b7502422cbdd7ff15bb2117c7d8) | 255,847 |
+
+State verified on-chain at each step: `Funded` → `ProofAnchored` →
+`Released`, with deposit/locked stored only as `euint64` handles
+(deposit handle
+`0xe1e24c7dd98ec5bf0ba8234be968ebd88da02912f9ff00000000000000610500`),
+never plaintext amounts. Party-only decryption via relayer permit
+verified: customer decrypted deposit = 140000 units ($1,400), locked =
+0 after release, customer balance = 0; decrypting the merchant's
+balance as the customer was rejected by ACL ("not authorized to
+decrypt handle"). Reproduce with
+`scripts/exercise-confidential-flow.mjs` (disposable testnet wallet via
+`PRIVATE_KEY` env; needs ~0.0003 tBNB at 0.1 gwei).
