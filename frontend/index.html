@@ -45,9 +45,9 @@
     <span class="badge">BSC testnet · chain 97</span>
     <span class="badge">testnet · unaudited · no real funds</span>
   </p>
-  <p class="warn">Honest limits: settlement is an internal encrypted test-credit ledger
-  (<code>topUp</code> mints test credits), not a real confidential stablecoin. Production
-  would debit/credit an ERC-7984 confidential token. Dispute resolution is roadmap.</p>
+  <p class="warn">v3 settles in Zama's ERC-7984 <code>cUSDCMock</code> on BSC testnet:
+  mint USDCMock, wrap to confidential cUSDCMock, authorize the escrow as operator.
+  Mock token, no real value; unaudited. Dispute resolution is roadmap.</p>
 
   <div class="card">
     <h2>1. Wallet &amp; contract</h2>
@@ -76,7 +76,7 @@
     <label>Dispute window (hours after proof)</label>
     <input id="disputeHours" type="number" min="0" value="72">
     <div id="splitOut" class="muted"></div>
-    <button id="topUpBtn">Top up test credits (encrypted)</button>
+    <button id="topUpBtn">Mint + wrap cUSDCMock + authorize escrow</button>
     <button id="createFundBtn">Create + fund confidential invoice</button>
     <p class="muted">Amounts are encrypted in your browser with <code>@fhevm/sdk</code>
     (bscTestnet preset, Zama relayer) before any transaction is sent. In demo mode the

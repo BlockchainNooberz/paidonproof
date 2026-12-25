@@ -3,13 +3,13 @@
 // @fhevm/sdk@0.14.10 (bscTestnet preset) before any transaction is sent.
 // Without a contract address (or wallet) it runs in clearly-labeled demo mode.
 //
-// Honest limits: testnet, unaudited, encrypted test-credit ledger
-// (topUp mints test credits), not a real confidential stablecoin.
+// v3: settlement in Zama ERC-7984 cUSDCMock. Mint USDCMock -> wrap ->
+// setOperator(escrow) -> fund pulls via confidentialTransferFrom.
+// Honest limits: testnet mock token (no real value), unaudited.
 
 const CFG = window.PAIDONPROOF_CONFIG || {};
 const STATES = ["Created", "Funded", "ProofAnchored", "Released", "Refunded", "Disputed"];
 const ABI = [
-  "function topUp(bytes32 encAmount, bytes inputProof)",
   "function createJob(address merchant, bytes32 invoiceHash, uint64 deadline, uint64 disputeWindow) returns (uint256)",
   "function fund(uint256 id, bytes32 encDeposit, bytes32 encBalance, bytes inputProof)",
   "function anchorProof(uint256 id, bytes32 proofHash)",
@@ -213,16 +213,24 @@ async function showMerchantRep() {
 async function topUp() {
   const s = split();
   if (refreshMode()) {
-    demoNote(`topUp encrypted ${units(s.total)} units of test credits.`);
+    demoNote(`mint USDCMock -> wrap ${units(s.total)} cUSDCMock units -> setOperator(escrow).`);
     return;
   }
   if (!signer) return log("Connect wallet first.", "bad");
-  const { handles, inputProof } = await encryptAmounts([units(s.total)]);
-  const c = await getContract();
-  const tx = await c.topUp(handles[0], inputProof);
-  log(`topUp tx ${tx.hash} — waiting…`);
-  await tx.wait();
-  log("Test credits topped up (amount encrypted).", "ok");
+  const e = await loadEthers();
+  const usdc = new e.Contract(CFG.USDC_ADDRESS, [
+    "function mint(address,uint256)", "function approve(address,uint256) returns (bool)"], signer);
+  const cusdc = new e.Contract(CFG.CUSDC_ADDRESS, [
+    "function wrap(address,uint256) returns (bytes32)",
+    "function setOperator(address,uint48)"], signer);
+  const amt = units(s.total);
+  log("Minting USDCMock (public test token)…");
+  await (await usdc.mint(account, amt)).wait();
+  await (await usdc.approve(CFG.CUSDC_ADDRESS, amt)).wait();
+  log("Wrapping into confidential cUSDCMock (ERC-7984)…");
+  await (await cusdc.wrap(account, amt)).wait();
+  await (await cusdc.setOperator(contractAddress(), 4102444800)).wait();
+  log("Wrapped + escrow set as operator. Ready to fund — amounts encrypted.", "ok");
 }
 
 async function createAndFund() {

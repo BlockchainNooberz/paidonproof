@@ -112,11 +112,41 @@ field (localStorage). With no address set the app runs in clearly-labeled
 **demo mode** — the full flow simulated locally, no chain calls — so
 judges can click through before/without a deployment.
 
+**v3 — real ERC-7984 settlement (deployed + exercised 2026-12-25).**
+`contracts/ConfidentialEscrowV3.sol` replaces the test-credit ledger with
+Zama's official ERC-7984 confidential token on BSC testnet:
+cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78` (registry-validated;
+underlying USDCMock `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`, public
+mint — real ERC-7984 mechanics, no real value; there is no official cUSDT
+wrapper on BSC testnet). Customer mints USDCMock, wraps to cUSDCMock,
+`setOperator(escrow)`, then `fund` pulls deposit customer→merchant and
+balance customer→escrow via `confidentialTransferFrom`; `release`/`refund`
+pay out of the escrow's encrypted token balance. Stored handles are the
+token's actual `transferred` returns (ERC-7984 is branchless: insufficient
+balance transfers encrypted 0, never phantom amounts). Reputation scoring
+carried over. Deploy + flow: `scripts/deploy-v3.js`,
+`scripts/exercise-v3-flow.mjs`. Frontend defaults to v3.
+
+**Deployed v3 (BSC testnet, 2026-12-25):**
+[`0xe14f72c86E8D2A7e489ceCDA694555814B362380`](https://testnet.bscscan.com/address/0xe14f72c86E8D2A7e489ceCDA694555814B362380)
+— deploy tx
+[`0xf7613da9…`](https://testnet.bscscan.com/tx/0xf7613da9bbf1b6ea551d1f3fa12289a47bd499fe5639e4cb115a71a6c87cd2a3).
+Full $2,800 50/50 flow exercised end-to-end in real cUSDCMock: mint
+[`0x4991b047…`](https://testnet.bscscan.com/tx/0x4991b0477a980eae574c57aed654a378fb1663db41e92237bba5a288d2ca7d11),
+wrap [`0x53eb16c1…`](https://testnet.bscscan.com/tx/0x53eb16c1c9417b12b4c7de4e9c02023d9b234616cfdc0aaba27e8b679085dbfa),
+setOperator [`0x7d6e4d59…`](https://testnet.bscscan.com/tx/0x7d6e4d593946a9f0f6dbfd0544fdf5439cf1de4f02e00f5724beee8fa0c849fb),
+createJob [`0xdc1e4d60…`](https://testnet.bscscan.com/tx/0xdc1e4d60fab4c02bd1c3cb17dd2cbc3c96075eab91db20977b54c112fdb8e081),
+fund [`0x947bf12c…`](https://testnet.bscscan.com/tx/0x947bf12ce429558c33ad4d275b3800a44310118bbeb50840fa5c3ddd30e63499),
+anchorProof [`0xbc8c5b43…`](https://testnet.bscscan.com/tx/0xbc8c5b43f881c15a77fb172f6d1936e8950bbfcebaefc4552d1557f04f48fb08),
+release [`0xc3992c85…`](https://testnet.bscscan.com/tx/0xc3992c850ec76fce9ae66321b8a2fc8fa610e32ca7f279cc9df6f9e1cacf041e).
+Job 0 state Funded→ProofAnchored→Released; reputation verified merchant
+score **12**, customer **5**.
+
 **Deployed v2 (BSC testnet, 2026-12-21):**
 [`0x0C029Cce6F43e4c209da77D8Cbe08ea5E4802808`](https://testnet.bscscan.com/address/0x0C029Cce6F43e4c209da77D8Cbe08ea5E4802808)
 — deploy tx
 [`0xcef70a114381b1e3914af259575952c98aacfae47ee55ff8a93851bd687dbae6`](https://testnet.bscscan.com/tx/0xcef70a114381b1e3914af259575952c98aacfae47ee55ff8a93851bd687dbae6).
-The frontend defaults to this address. (v1, 2026-12-20:
+Superseded by v3 above. (v1, 2026-12-20:
 `0xAF33027dC7Af59055a69f3EA67B9Bb2a1360B5d3`, superseded.)
 
 **Reputation scoring (v2, live 2026-12-21).**
@@ -181,3 +211,41 @@ decrypt handle"). Reproduce with
 
 ---
 Built with heavy lifting by **Lotus**, Hilko's AI agent (Muse) — design, code, deployment, testing, and submission prep, under Hilko's direction.
+
+## Soroban escrow (Stellar testnet)
+
+`contracts/soroban/` — Rust Soroban milestone escrow (soroban-sdk 22.0.0),
+the Stellar-native version of the flow above, replacing manage_data
+anchoring with a real contract:
+
+- `create_job(merchant, customer, amount, invoice_hash, deadline)` →
+  `fund` (50% deposit to merchant, balance locked in contract) →
+  `anchor_proof(proof_hash)` → `confirm` releases the locked balance
+  (or `release_after_window` after the 3-day dispute window) →
+  `dispute` freezes inside the window; no proof by deadline → `refund`.
+- Reputation counters mirror the Zama version: release merchant +12 /
+  customer +5, dispute merchant −15, refund merchant −10
+  (`get_reputation`). Sybil-weak per-address scores, as noted above.
+- Settlement token is configurable at `initialize`; testnet uses the
+  native XLM SAC (stands in for USDC), mainnet would use the USDC SAC.
+
+**Deployed + exercised end-to-end (Stellar testnet, 2026-12-25).**
+Contract [`CDQZ362THVDCVTAW32X67D4L2UBCGAWMGVXNSJ2L5OBR5B4U4ZZFLWO2`](https://stellar.expert/explorer/testnet/contract/CDQZ362THVDCVTAW32X67D4L2UBCGAWMGVXNSJ2L5OBR5B4U4ZZFLWO2),
+job 0, 2,800 XLM 50/50 demo invoice. Txs: upload
+`5e462a99b7cd5a875f48a56720d3e0c9964e7c2de4df673a5b418c4c725f03e5`, create
+`5de2ce4c05bf72d8263958e792efc84ed1a2c0d6d6a90ea69d739455b6565440`,
+initialize `bf0af8db6904632584bad2092d701630bad709250d2e6c5e01690a3c9498d7dc`,
+create_job `c93705812eb3fc76eb78cd1dc72331992e00bf5e65f57441cedc7b2cc7e3c2ec`,
+fund `e92614159732d1bda19ac30135042cb5cbca2b4ed740212c867f521ff777f935`,
+anchor_proof `dd91f1892e6a2d5ca00063db9a30cefcf4a4058d1f6068d3a6d62d6db454ec0c`,
+confirm `78df6b4dec13e47d99c8f904680149f6f3cbd0bf464927993e3119e824af59c4`.
+Final state Released; reputation verified merchant jobs_completed=1
+score=12, customer jobs_paid=1 score=5. Full proof in
+`contracts/soroban/testnet-proof.json`. Unaudited testnet prototype.
+
+**Build / redeploy**
+```bash
+rustup target add wasm32v1-none
+cd contracts/soroban && cargo build --target wasm32v1-none --release
+../../../../.venv/bin/python scripts/deploy_and_exercise.py
+```
