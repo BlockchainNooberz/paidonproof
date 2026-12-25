@@ -178,3 +178,6 @@ balance as the customer was rejected by ACL ("not authorized to
 decrypt handle"). Reproduce with
 `scripts/exercise-confidential-flow.mjs` (disposable testnet wallet via
 `PRIVATE_KEY` env; needs ~0.0003 tBNB at 0.1 gwei).
+
+---
+Built with heavy lifting by **Lotus**, Hilko's AI agent (Muse) — design, code, deployment, testing, and submission prep, under Hilko's direction.
